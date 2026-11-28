@@ -275,8 +275,19 @@ def style_chart(fig, height=360):
         ),
         hoverlabel=dict(bgcolor="#0F1B2D", font_color="white", font_family="Manrope"),
     )
-    fig.update_xaxes(showgrid=False, linecolor="#E3E8EF", tickfont=dict(size=11))
-    fig.update_yaxes(gridcolor="#EEF1F6", zeroline=False, tickfont=dict(size=11))
+    axis_text = dict(size=12, color="#344054")
+    axis_title = dict(font=dict(size=12, color="#344054"))
+    fig.update_xaxes(
+        showgrid=False, linecolor="#98A2B3", showline=True,
+        ticks="outside", tickcolor="#98A2B3",
+        tickfont=axis_text, title=axis_title, automargin=True,
+    )
+    fig.update_yaxes(
+        gridcolor="#EEF1F6", zeroline=False, showline=True, linecolor="#98A2B3",
+        ticks="outside", tickcolor="#98A2B3",
+        tickfont=axis_text, title=axis_title, automargin=True,
+    )
+    fig.update_layout(legend_font=dict(color="#344054", size=12))
     return fig
 
 
@@ -286,6 +297,7 @@ def show_chart(fig, height=360, key=None):
         fig,
         use_container_width=True,
         key=key,
+        theme=None,  # use our own light styling, not Streamlit's theme override
         config={"displayModeBar": False, "responsive": True},
     )
 
