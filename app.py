@@ -17,6 +17,13 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Streamlit renamed use_container_width -> width="stretch" (old name removed in newer releases)
+try:
+    _v = tuple(int(x) for x in st.__version__.split(".")[:2])
+except Exception:
+    _v = (0, 0)
+STRETCH = {"width": "stretch"} if _v >= (1, 50) else {"use_container_width": True}
+
 # =====================================================
 # 2. DESIGN TOKENS + THEME
 # Ink navy sidebar, cool grey canvas, indigo primary, wheat-gold highlight
@@ -43,123 +50,171 @@ DIVERGING = [[0, "#E5484D"], [0.5, "#F4F6FA"], [1, "#2F5BEA"]]
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 html, body, [class*="css"], .stApp {
-    font-family: 'Manrope', sans-serif;
+    font-family: 'Inter', sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
 }
 
-.stApp { background: #F4F6FA; }
+.stApp { background: #F5F7FA; }
+
+/* hide default Streamlit chrome */
+#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] { visibility: hidden; height: 0; }
+header[data-testid="stHeader"] { background: transparent; height: 0; }
 
 .block-container {
-    padding-top: 1.6rem;
+    padding-top: 1.4rem;
     padding-bottom: 1.2rem;
-    max-width: 1500px;
+    max-width: 1480px;
 }
-
-header[data-testid="stHeader"] { background: transparent; }
 
 /* ---------- Sidebar ---------- */
 [data-testid="stSidebar"] {
-    background: #0F1B2D;
+    background: #0B1F3A;
     border-right: none;
 }
-[data-testid="stSidebar"] * { color: #D5DCE8; }
-[data-testid="stSidebar"] hr { border-color: #24344B; }
+[data-testid="stSidebar"] * { color: #CBD5E4; }
+[data-testid="stSidebar"] hr { border-color: #1F3556; margin: 14px 0; }
 
-[data-testid="stSidebar"] [role="radiogroup"] { gap: 4px; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 14px 4px 4px; }
+.brand-mark {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #2F5BEA, #12A594);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #FFFFFF !important;
+}
+.brand-name { font-size: 17px; font-weight: 700; color: #FFFFFF !important; line-height: 1.2; }
+.brand-sub { font-size: 12px; color: #7F94B5 !important; }
+
+.side-label { font-size: 12px; font-weight: 600; color: #7F94B5 !important; padding: 2px 4px 8px; }
+
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 2px; }
 [data-testid="stSidebar"] [role="radiogroup"] label {
     padding: 10px 14px;
     border-radius: 8px;
     width: 100%;
     transition: background .15s ease;
 }
-[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #1B2B44; }
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #14294A; }
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
-    background: #2F5BEA;
+    background: #17315C;
+    box-shadow: inset 3px 0 0 #2F5BEA;
 }
 [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) * { color: #FFFFFF; }
 [data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
 [data-testid="stSidebar"] [role="radiogroup"] label p {
-    font-size: 14px; font-weight: 600; margin: 0;
+    font-size: 14px; font-weight: 500; margin: 0;
 }
 
 /* ---------- Typography ---------- */
-h1, h2, h3, h4 { color: #0F1B2D !important; letter-spacing: -0.01em; }
-h1 { font-size: 30px !important; font-weight: 800 !important; }
-h3 { font-size: 17px !important; font-weight: 700 !important; }
+h1, h2, h3, h4 { color: #0B1F3A !important; letter-spacing: -0.015em; }
+h1 { font-size: 26px !important; font-weight: 700 !important; }
+h3 { font-size: 15.5px !important; font-weight: 650 !important; padding-bottom: 0 !important; }
 p, .stCaption, [data-testid="stCaptionContainer"] { color: #667085; }
+[data-testid="stCaptionContainer"] { font-size: 12.5px; }
+label, [data-testid="stWidgetLabel"] p { color: #344054 !important; font-weight: 500; font-size: 13px; }
 
-.page-head { margin-bottom: 22px; }
+/* ---------- Page header ---------- */
+.page-head {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+    padding-bottom: 16px; margin-bottom: 20px;
+    border-bottom: 1px solid #E3E8EF;
+}
+.crumb { font-size: 12.5px; color: #98A2B3; margin-bottom: 6px; }
+.crumb b { color: #475467; font-weight: 600; }
 .page-head h1 { margin: 0 0 4px 0; padding: 0; }
-.page-head p { margin: 0; font-size: 14px; color: #667085; }
+.page-head p { margin: 0; font-size: 13.5px; color: #667085; }
+.pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 999px;
+    padding: 7px 14px; font-size: 12.5px; color: #475467; font-weight: 500;
+}
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #12A594; }
 
 /* ---------- KPI cards ---------- */
 .kpi {
     background: #FFFFFF;
     border: 1px solid #E3E8EF;
-    border-radius: 12px;
-    padding: 16px 18px;
+    border-radius: 10px;
+    padding: 16px 18px 14px;
     height: 100%;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
-.kpi .k-label { font-size: 12.5px; font-weight: 600; color: #667085; }
-.kpi .k-value { font-size: 28px; font-weight: 800; color: #0F1B2D; margin: 4px 0 2px; line-height: 1.15; }
-.kpi .k-note { font-size: 12px; color: #667085; }
-.kpi.accent { border-top: 3px solid #2F5BEA; }
-.kpi.gold   { border-top: 3px solid #E8A317; }
-.kpi.teal   { border-top: 3px solid #0F9D8A; }
+.kpi .k-label { font-size: 12.5px; font-weight: 500; color: #667085; }
+.kpi .k-value { font-size: 26px; font-weight: 700; color: #0B1F3A; margin: 6px 0 4px; line-height: 1.1; letter-spacing: -0.02em; }
+.kpi .k-foot { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #98A2B3; }
+.chip { font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px; }
+.chip.up   { background: #E7F6F1; color: #067647; }
+.chip.down { background: #FDECEA; color: #B42318; }
+.chip.flat { background: #EEF1F6; color: #475467; }
+.kpi.accent { box-shadow: inset 0 3px 0 #2F5BEA, 0 1px 2px rgba(16,24,40,.04); }
+.kpi.gold   { box-shadow: inset 0 3px 0 #E8A317, 0 1px 2px rgba(16,24,40,.04); }
+.kpi.teal   { box-shadow: inset 0 3px 0 #12A594, 0 1px 2px rgba(16,24,40,.04); }
 
 /* ---------- Containers ---------- */
 [data-testid="stVerticalBlockBorderWrapper"] {
     border-color: #E3E8EF;
-    border-radius: 12px;
+    border-radius: 10px;
     background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
-
-[data-testid="stPlotlyChart"] { border-radius: 8px; }
 
 /* ---------- Tabs ---------- */
-.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #E3E8EF; }
+.stTabs [data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid #E3E8EF; }
 .stTabs [data-baseweb="tab"] {
-    height: 42px; padding: 0 16px; font-weight: 600; color: #667085;
+    height: 42px; padding: 0 16px; font-weight: 500; color: #667085; font-size: 14px;
 }
-.stTabs [aria-selected="true"] { color: #2F5BEA; }
+.stTabs [aria-selected="true"] { color: #1D4ED8; font-weight: 600; }
+.stTabs [data-baseweb="tab-highlight"] { background-color: #2F5BEA; }
 
 /* ---------- Inputs & buttons ---------- */
 .stButton > button,
 .stFormSubmitButton > button,
 .stDownloadButton > button {
-    background: #2F5BEA;
+    background: #0B1F3A;
     color: #FFFFFF;
-    border: 1px solid #2F5BEA;
+    border: 1px solid #0B1F3A;
     border-radius: 8px;
-    font-weight: 700;
+    font-weight: 600;
     min-height: 44px;
+    letter-spacing: 0.01em;
 }
 .stButton > button:hover,
 .stFormSubmitButton > button:hover,
 .stDownloadButton > button:hover {
-    background: #1E3FBF;
-    border-color: #1E3FBF;
+    background: #2F5BEA;
+    border-color: #2F5BEA;
     color: #FFFFFF;
 }
 div[data-baseweb="select"] > div,
 div[data-baseweb="input"] > div { border-radius: 8px; }
 
-[data-testid="stDataFrame"] { border: 1px solid #E3E8EF; border-radius: 10px; }
+[data-testid="stForm"] {
+    background: #FFFFFF; border: 1px solid #E3E8EF; border-radius: 10px;
+    padding: 20px 22px; box-shadow: 0 1px 2px rgba(16,24,40,.04);
+}
+[data-testid="stDataFrame"] { border: 1px solid #E3E8EF; border-radius: 8px; }
 
 /* ---------- Result panel ---------- */
 .result {
-    background: #0F1B2D;
-    border-radius: 14px;
-    padding: 24px 26px;
-    color: #FFFFFF;
-    border-left: 6px solid #E8A317;
+    background: linear-gradient(120deg, #0B1F3A, #14335F);
+    border-radius: 12px;
+    padding: 24px 28px;
     margin: 6px 0 18px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    gap: 24px;
+    align-items: center;
 }
-.result .r-label { font-size: 13px; color: #9FB0C9; font-weight: 600; }
-.result .r-value { font-size: 44px; font-weight: 800; color: #FFFFFF; margin: 4px 0; line-height: 1.1; }
-.result .r-note { font-size: 13px; color: #C5D1E4; }
+.result .r-label { font-size: 12.5px; color: #9FB3D1; font-weight: 500; }
+.result .r-main  { font-size: 42px; font-weight: 700; color: #FFFFFF; margin: 4px 0 2px; line-height: 1.1; letter-spacing: -0.02em; }
+.result .r-sub   { font-size: 12.5px; color: #9FB3D1; }
+.result .r-stat  { border-left: 1px solid #2B4670; padding-left: 20px; }
+.result .r-val   { font-size: 21px; font-weight: 650; color: #FFFFFF; margin: 4px 0 2px; }
+@media (max-width: 900px) { .result { grid-template-columns: 1fr 1fr; } }
 
 .callout {
     background: #FFFFFF;
@@ -168,9 +223,10 @@ div[data-baseweb="input"] > div { border-radius: 8px; }
     border-radius: 10px;
     padding: 14px 18px;
     margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
 }
-.callout b { color: #0F1B2D; }
-.callout span { color: #667085; font-size: 13.5px; }
+.callout b { color: #0B1F3A; font-weight: 650; }
+.callout span { color: #475467; font-size: 13.5px; line-height: 1.6; }
 
 .footer {
     border-top: 1px solid #E3E8EF;
@@ -183,8 +239,8 @@ div[data-baseweb="input"] > div { border-radius: 8px; }
 
 @media (max-width: 768px) {
     .block-container { padding-left: 1rem; padding-right: 1rem; }
-    h1 { font-size: 24px !important; }
-    .kpi .k-value { font-size: 23px; }
+    h1 { font-size: 22px !important; }
+    .kpi .k-value { font-size: 22px; }
 }
 </style>
 """,
@@ -231,8 +287,18 @@ if df.empty:
 
 
 def page_header(title, subtitle):
+    period = f"{int(df['Crop_Year'].min())}–{int(df['Crop_Year'].max())}"
     st.markdown(
-        f'<div class="page-head"><h1>{title}</h1><p>{subtitle}</p></div>',
+        f"""
+        <div class="page-head">
+            <div>
+                <div class="crumb">CropWise AI &nbsp;/&nbsp; <b>{title}</b></div>
+                <h1>{title}</h1>
+                <p>{subtitle}</p>
+            </div>
+            <div class="pill"><span class="dot"></span>{len(df):,} records · {period}</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -243,12 +309,32 @@ def section_title(title, subtitle=None):
         st.caption(subtitle)
 
 
-def kpi(label, value, note="", tone=""):
+def kpi(label, value, note="", tone="", delta=None, neutral=False):
+    """delta: percent change (float) shown as a coloured chip."""
+    chip = ""
+    if delta is not None and not np.isnan(delta):
+        cls = "flat" if neutral else ("up" if delta >= 0 else "down")
+        arrow = "▲" if delta >= 0 else "▼"
+        chip = f'<span class="chip {cls}">{arrow} {abs(delta):.1f}%</span>'
     return (
         f'<div class="kpi {tone}"><div class="k-label">{label}</div>'
         f'<div class="k-value">{value}</div>'
-        f'<div class="k-note">{note}</div></div>'
+        f'<div class="k-foot">{chip}<span>{note}</span></div></div>'
     )
+
+
+def prediction_range(mdl, X, low=10, high=90):
+    """Spread of individual tree predictions (Random Forest). Returns None if unavailable."""
+    try:
+        if hasattr(mdl, "named_steps"):
+            est = list(mdl.named_steps.values())[-1]
+            Xt = mdl[:-1].transform(X)
+        else:
+            est, Xt = mdl, X
+        preds = np.array([t.predict(Xt)[0] for t in est.estimators_])
+        return float(np.percentile(preds, low)), float(np.percentile(preds, high))
+    except Exception:
+        return None
 
 
 def callout(title, text):
@@ -265,6 +351,7 @@ def style_chart(fig, height=360):
         margin=dict(l=16, r=16, t=48, b=36),
         font=dict(family="Manrope", size=12, color="#475467"),
         title_font=dict(size=15, color="#0F1B2D"),
+        colorway=CHART_COLORS,
         paper_bgcolor="white",
         plot_bgcolor="white",
         legend=dict(
@@ -295,7 +382,7 @@ def show_chart(fig, height=360, key=None):
     style_chart(fig, height)
     st.plotly_chart(
         fig,
-        use_container_width=True,
+        **STRETCH,
         key=key,
         theme=None,  # use our own light styling, not Streamlit's theme override
         config={"displayModeBar": False, "responsive": True},
@@ -322,19 +409,18 @@ def footer():
 with st.sidebar:
     st.markdown(
         """
-        <div style="padding:18px 4px 6px;">
-            <div style="font-size:30px;">🌾</div>
-            <div style="font-size:21px;font-weight:800;color:#FFFFFF;margin-top:4px;">
-                CropWise AI
-            </div>
-            <div style="font-size:12.5px;color:#8EA0BC;margin-top:2px;">
-                Farm analytics workspace
+        <div class="brand">
+            <div class="brand-mark">C</div>
+            <div>
+                <div class="brand-name">CropWise AI</div>
+                <div class="brand-sub">Farm analytics</div>
             </div>
         </div>
+        <div style="height:14px"></div>
+        <div class="side-label">Workspace</div>
         """,
         unsafe_allow_html=True,
     )
-    st.divider()
 
     page = st.radio(
         "Navigation",
@@ -371,16 +457,25 @@ if page == "Overview":
         "A snapshot of crop performance, seasons, regions and climate across your dataset.",
     )
 
+    yr = df.groupby("Crop_Year")[["Yield", "Annual_Rainfall"]].mean().sort_index()
+
+    def yoy(col):
+        if len(yr) >= 2 and yr[col].iloc[-2]:
+            return float((yr[col].iloc[-1] / yr[col].iloc[-2] - 1) * 100)
+        return None
+
+    vs_note = f"vs {int(yr.index[-2])}" if len(yr) >= 2 else ""
     cols = st.columns(5)
     cards = [
-        ("Total records", f"{len(df):,}", "Rows in cleaned dataset", "accent"),
-        ("Crops", f"{df['Crop'].nunique():,}", "Unique crop types", ""),
-        ("States", f"{df['State'].nunique():,}", "Regions covered", ""),
-        ("Average yield", f"{df['Yield'].mean():.2f}", "Across all records", "gold"),
-        ("Average rainfall", f"{df['Annual_Rainfall'].mean():,.0f}", "Annual, per record", "teal"),
+        kpi("Total records", f"{len(df):,}", "Cleaned dataset", "accent"),
+        kpi("Crops", f"{df['Crop'].nunique():,}", "Unique crop types"),
+        kpi("States", f"{df['State'].nunique():,}", "Regions covered"),
+        kpi("Average yield", f"{df['Yield'].mean():.2f}", vs_note, "gold", delta=yoy("Yield")),
+        kpi("Average rainfall", f"{df['Annual_Rainfall'].mean():,.0f}", vs_note, "teal",
+            delta=yoy("Annual_Rainfall"), neutral=True),
     ]
-    for col, (a, b, c, d) in zip(cols, cards):
-        col.markdown(kpi(a, b, c, d), unsafe_allow_html=True)
+    for col, html in zip(cols, cards):
+        col.markdown(html, unsafe_allow_html=True)
 
     st.write("")
 
@@ -396,6 +491,19 @@ if page == "Overview":
     h[3].markdown(kpi("Peak year", f"{int(best_year)}", "By average yield"), unsafe_allow_html=True)
 
     st.write("")
+
+    if len(yr) >= 2:
+        chg = yoy("Yield")
+        trend_txt = (f"Average yield in {int(yr.index[-1])} was {abs(chg):.1f}% "
+                     f"{'higher' if chg >= 0 else 'lower'} than in {int(yr.index[-2])}. ")
+    else:
+        trend_txt = ""
+    callout(
+        "Summary",
+        f"{trend_txt}{best_crop} has the highest average yield among "
+        f"{df['Crop'].nunique()} crops, {best_state} leads the states, and "
+        f"{best_season} is the strongest season on average.",
+    )
 
     # Row 1: yearly trend + season share
     left, right = st.columns([2, 1])
@@ -541,7 +649,7 @@ elif page == "Yield Prediction":
                 "Average temperature", value=float(df["Avg_Temperature"].median())
             )
 
-        submitted = st.form_submit_button("Generate yield prediction", use_container_width=True)
+        submitted = st.form_submit_button("Generate yield prediction", **STRETCH)
 
     if submitted:
         input_data = pd.DataFrame({
@@ -565,15 +673,31 @@ elif page == "Yield Prediction":
         pct = float((crop_hist < prediction).mean() * 100)
         diff = ((prediction - crop_avg) / crop_avg * 100) if crop_avg else 0
 
+        rng = prediction_range(model, input_data)
+        rng_txt = f"{rng[0]:,.2f} – {rng[1]:,.2f}" if rng else "n/a"
         st.write("")
         st.markdown(
             f"""
             <div class="result">
-                <div class="r-label">Estimated yield for {crop} in {state} ({season})</div>
-                <div class="r-value">{prediction:,.2f}</div>
-                <div class="r-note">
-                    {abs(diff):.1f}% {'above' if diff >= 0 else 'below'} the historical average
-                    for this crop · higher than {pct:.0f}% of past records
+                <div>
+                    <div class="r-label">Estimated yield · {crop}, {state}, {season}</div>
+                    <div class="r-main">{prediction:,.2f}</div>
+                    <div class="r-sub">Model prediction for {int(year)}</div>
+                </div>
+                <div class="r-stat">
+                    <div class="r-label">Likely range</div>
+                    <div class="r-val">{rng_txt}</div>
+                    <div class="r-sub">10th–90th percentile of trees</div>
+                </div>
+                <div class="r-stat">
+                    <div class="r-label">Vs crop average</div>
+                    <div class="r-val">{'+' if diff >= 0 else '−'}{abs(diff):.1f}%</div>
+                    <div class="r-sub">Average {crop_avg:,.2f}</div>
+                </div>
+                <div class="r-stat">
+                    <div class="r-label">Historical percentile</div>
+                    <div class="r-val">{pct:.0f}th</div>
+                    <div class="r-sub">Of past {crop} records</div>
                 </div>
             </div>
             """,
@@ -704,7 +828,7 @@ elif page == "Yield Prediction":
         )
 
         with st.expander("Prediction input details"):
-            st.dataframe(input_data, use_container_width=True, hide_index=True)
+            st.dataframe(input_data, **STRETCH, hide_index=True)
 
 # =====================================================
 # 8. CROP ANALYTICS
@@ -883,7 +1007,7 @@ elif page == "Crop Analytics":
         with tab4:
             with st.container(border=True):
                 section_title("Dataset preview", "First 200 records after filters.")
-                st.dataframe(filtered.head(200), use_container_width=True, hide_index=True)
+                st.dataframe(filtered.head(200), **STRETCH, hide_index=True)
                 st.download_button(
                     "Download filtered data (CSV)",
                     filtered.to_csv(index=False).encode("utf-8"),
@@ -1051,7 +1175,7 @@ elif page == "State Insights":
                 table = sf.copy()
                 table.columns = ["State", "Average yield", "Average rainfall",
                                  "Average temperature", "Total area", "Unique crops", "Records"]
-                st.dataframe(table.round(2), use_container_width=True, hide_index=True)
+                st.dataframe(table.round(2), **STRETCH, hide_index=True)
                 st.download_button(
                     "Download summary (CSV)",
                     table.round(2).to_csv(index=False).encode("utf-8"),
