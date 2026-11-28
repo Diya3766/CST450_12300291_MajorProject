@@ -60,12 +60,25 @@ html, body, [class*="css"], .stApp {
 
 .stApp { background: #F5F7FA; }
 
-/* hide default Streamlit chrome */
-#MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] { visibility: hidden; height: 0; }
-header[data-testid="stHeader"] { background: transparent; height: 0; }
+/* hide only the menu, deploy button and footer; keep the header so the sidebar toggle always works */
+#MainMenu, footer, [data-testid="stAppDeployButton"], [data-testid="stDecoration"] {
+    visibility: hidden;
+}
+header[data-testid="stHeader"] { background: transparent; }
+
+/* keep the "open sidebar" button always visible and easy to see when the sidebar is collapsed */
+[data-testid="stExpandSidebarButton"],
+[data-testid="collapsedControl"] {
+    visibility: visible !important;
+    background: #0B1F3A;
+    border-radius: 8px;
+    margin: 8px;
+}
+[data-testid="stExpandSidebarButton"] *,
+[data-testid="collapsedControl"] * { color: #FFFFFF !important; }
 
 .block-container {
-    padding-top: 1.4rem;
+    padding-top: 3rem;
     padding-bottom: 1.2rem;
     max-width: 1480px;
 }
