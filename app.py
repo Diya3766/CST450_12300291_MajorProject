@@ -1,7 +1,10 @@
-import streamlit as st
+import numpy as np
 import pandas as pd
 import joblib
+import streamlit as st
 import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 # =====================================================
 # 1. PAGE CONFIGURATION
@@ -11,260 +14,187 @@ st.set_page_config(
     page_title="CropWise AI | My Farm",
     page_icon="🌾",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
 # =====================================================
-# 2. PROFESSIONAL THEME
+# 2. DESIGN TOKENS + THEME
+# Ink navy sidebar, cool grey canvas, indigo primary, wheat-gold highlight
 # =====================================================
 
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-:root {
-    --navy: #183B42;
-    --green: #16765A;
-    --background: #F1F4F3;
-    --border: #DCE5E2;
-    --muted: #6C7D80;
-}
-
-html, body, [class*="css"] {
-    font-family: 'Inter', sans-serif;
-}
-
-.stApp {
-    background: var(--background);
-}
-
-.block-container {
-    padding-top: 1.5rem;
-    padding-bottom: 1rem;
-    max-width: 1550px;
-}
-
-[data-testid="stSidebar"] {
-    background: #142F35;
-    border-right: 1px solid #29474A;
-}
-
-[data-testid="stSidebar"] * {
-    color: #F2F7F5;
-}
-
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-    font-size: 14px;
-    font-weight: 550;
-}
-
-[data-testid="stSidebar"] hr {
-    border-color: #40595A;
-}
-
-h1, h2, h3, h4 {
-    color: var(--navy) !important;
-    font-weight: 750 !important;
-}
-
-h1 { font-size: 29px !important; }
-h2 { font-size: 22px !important; }
-h3 { font-size: 17px !important; }
-
-p {
-    color: var(--muted);
-}
-
-.small-label {
-    color: #16765A;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    margin-bottom: 5px;
-}
-
-.page-subtitle {
-    color: #6C7D80;
-    font-size: 13px;
-    margin-top: -8px;
-    margin-bottom: 20px;
-}
-
-.top-banner {
-    background: linear-gradient(110deg, #142F35, #20544F);
-    padding: 25px 27px;
-    border-radius: 13px;
-    margin-bottom: 21px;
-    border-left: 5px solid #C49A52;
-}
-
-.top-banner h2 {
-    color: #FFFFFF !important;
-    font-size: 26px !important;
-    margin: 5px 0 7px 0;
-}
-
-.top-banner p {
-    color: #D6E4E1;
-    font-size: 13px;
-    margin: 0;
-}
-
-[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 15px;
-    box-shadow: 0 2px 8px rgba(24, 59, 66, 0.05);
-}
-
-[data-testid="stMetricLabel"] {
-    color: #6C7D80;
-    font-size: 12px;
-    font-weight: 650;
-}
-
-[data-testid="stMetricValue"] {
-    color: var(--navy);
-    font-size: 25px;
-    font-weight: 800;
-}
-
-[data-testid="stPlotlyChart"] {
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 8px;
-}
-
-[data-testid="stVerticalBlockBorderWrapper"] {
-    border-color: var(--border);
-    border-radius: 11px;
-    background: white;
-}
-
-.stButton > button,
-.stFormSubmitButton > button {
-    background: #16765A;
-    color: white;
-    border: 1px solid #16765A;
-    border-radius: 8px;
-    font-weight: 700;
-    min-height: 42px;
-}
-
-.stButton > button:hover,
-.stFormSubmitButton > button:hover {
-    background: #183B42;
-    border-color: #183B42;
-    color: white;
-}
-
-div[data-baseweb="select"] > div,
-div[data-baseweb="input"] > div {
-    border-radius: 7px;
-}
-
-[data-testid="stDataFrame"] {
-    border: 1px solid var(--border);
-    border-radius: 9px;
-}
-
-.result-panel {
-    background: linear-gradient(110deg, #DCEDE6, #FFFFFF);
-    border: 1px solid #C1D9CE;
-    border-left: 5px solid #16765A;
-    padding: 22px;
-    border-radius: 11px;
-    margin: 15px 0;
-}
-
-.result-label {
-    color: #547463;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1px;
-}
-
-.result-value {
-    color: #17613F;
-    font-size: 37px;
-    font-weight: 800;
-    margin: 7px 0;
-}
-
-.info-panel {
-    background: white;
-    border: 1px solid var(--border);
-    padding: 17px;
-    border-radius: 10px;
-    margin-bottom: 12px;
-}
-
-.info-panel h4 {
-    color: var(--navy) !important;
-    margin: 0 0 7px 0;
-    font-size: 15px;
-}
-
-.info-panel p {
-    font-size: 13px;
-    margin: 0;
-}
-
-.footer {
-    border-top: 1px solid #DCE5E2;
-    text-align: center;
-    color: #829087;
-    font-size: 11px;
-    padding: 16px 0 5px;
-    margin-top: 25px;
-}
-
-@media(max-width: 768px) {
-    .block-container {
-        padding-top: 1rem;
-        padding-left: 1rem;
-        padding-right: 1rem;
-    }
-
-    h1 { font-size: 23px !important; }
-
-    .top-banner h2 {
-        font-size: 21px !important;
-    }
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-# =====================================================
-# 3. CHART COLOUR PALETTES
-# =====================================================
+INK = "#0F1B2D"
+SLATE = "#475467"
+MUTED = "#667085"
+CANVAS = "#F4F6FA"
+BORDER = "#E3E8EF"
+PRIMARY = "#2F5BEA"
+TEAL = "#0F9D8A"
+WHEAT = "#E8A317"
+RED = "#E5484D"
 
 CHART_COLORS = [
-    "#16765A",
-    "#2878A8",
-    "#8064A2",
-    "#C18A3D",
-    "#B85C68",
-    "#398F91",
-    "#526B8A",
-    "#78966B",
-    "#A66B48",
-    "#657A8C"
+    "#2F5BEA", "#0F9D8A", "#E8A317", "#7C4DFF", "#E5484D",
+    "#14A3C7", "#8B9A46", "#C2410C", "#64748B", "#D946A8",
 ]
+BLUE_SCALE = [[0, "#EAF0FF"], [0.5, "#7FA0F5"], [1, "#1E3A8A"]]
+WARM_SCALE = [[0, "#FFF4D6"], [0.5, "#F2B63D"], [1, "#B45309"]]
+DIVERGING = [[0, "#E5484D"], [0.5, "#F4F6FA"], [1, "#2F5BEA"]]
 
-CONTINUOUS_COLORS = [
-    [0, "#D9E9E3"],
-    [0.5, "#398F91"],
-    [1, "#183B42"]
-]
+st.markdown(
+    """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 
+html, body, [class*="css"], .stApp {
+    font-family: 'Manrope', sans-serif;
+}
+
+.stApp { background: #F4F6FA; }
+
+.block-container {
+    padding-top: 1.6rem;
+    padding-bottom: 1.2rem;
+    max-width: 1500px;
+}
+
+header[data-testid="stHeader"] { background: transparent; }
+
+/* ---------- Sidebar ---------- */
+[data-testid="stSidebar"] {
+    background: #0F1B2D;
+    border-right: none;
+}
+[data-testid="stSidebar"] * { color: #D5DCE8; }
+[data-testid="stSidebar"] hr { border-color: #24344B; }
+
+[data-testid="stSidebar"] [role="radiogroup"] { gap: 4px; }
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    padding: 10px 14px;
+    border-radius: 8px;
+    width: 100%;
+    transition: background .15s ease;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:hover { background: #1B2B44; }
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background: #2F5BEA;
+}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) * { color: #FFFFFF; }
+[data-testid="stSidebar"] [role="radiogroup"] label > div:first-child { display: none; }
+[data-testid="stSidebar"] [role="radiogroup"] label p {
+    font-size: 14px; font-weight: 600; margin: 0;
+}
+
+/* ---------- Typography ---------- */
+h1, h2, h3, h4 { color: #0F1B2D !important; letter-spacing: -0.01em; }
+h1 { font-size: 30px !important; font-weight: 800 !important; }
+h3 { font-size: 17px !important; font-weight: 700 !important; }
+p, .stCaption, [data-testid="stCaptionContainer"] { color: #667085; }
+
+.page-head { margin-bottom: 22px; }
+.page-head h1 { margin: 0 0 4px 0; padding: 0; }
+.page-head p { margin: 0; font-size: 14px; color: #667085; }
+
+/* ---------- KPI cards ---------- */
+.kpi {
+    background: #FFFFFF;
+    border: 1px solid #E3E8EF;
+    border-radius: 12px;
+    padding: 16px 18px;
+    height: 100%;
+}
+.kpi .k-label { font-size: 12.5px; font-weight: 600; color: #667085; }
+.kpi .k-value { font-size: 28px; font-weight: 800; color: #0F1B2D; margin: 4px 0 2px; line-height: 1.15; }
+.kpi .k-note { font-size: 12px; color: #667085; }
+.kpi.accent { border-top: 3px solid #2F5BEA; }
+.kpi.gold   { border-top: 3px solid #E8A317; }
+.kpi.teal   { border-top: 3px solid #0F9D8A; }
+
+/* ---------- Containers ---------- */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-color: #E3E8EF;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+[data-testid="stPlotlyChart"] { border-radius: 8px; }
+
+/* ---------- Tabs ---------- */
+.stTabs [data-baseweb="tab-list"] { gap: 6px; border-bottom: 1px solid #E3E8EF; }
+.stTabs [data-baseweb="tab"] {
+    height: 42px; padding: 0 16px; font-weight: 600; color: #667085;
+}
+.stTabs [aria-selected="true"] { color: #2F5BEA; }
+
+/* ---------- Inputs & buttons ---------- */
+.stButton > button,
+.stFormSubmitButton > button,
+.stDownloadButton > button {
+    background: #2F5BEA;
+    color: #FFFFFF;
+    border: 1px solid #2F5BEA;
+    border-radius: 8px;
+    font-weight: 700;
+    min-height: 44px;
+}
+.stButton > button:hover,
+.stFormSubmitButton > button:hover,
+.stDownloadButton > button:hover {
+    background: #1E3FBF;
+    border-color: #1E3FBF;
+    color: #FFFFFF;
+}
+div[data-baseweb="select"] > div,
+div[data-baseweb="input"] > div { border-radius: 8px; }
+
+[data-testid="stDataFrame"] { border: 1px solid #E3E8EF; border-radius: 10px; }
+
+/* ---------- Result panel ---------- */
+.result {
+    background: #0F1B2D;
+    border-radius: 14px;
+    padding: 24px 26px;
+    color: #FFFFFF;
+    border-left: 6px solid #E8A317;
+    margin: 6px 0 18px;
+}
+.result .r-label { font-size: 13px; color: #9FB0C9; font-weight: 600; }
+.result .r-value { font-size: 44px; font-weight: 800; color: #FFFFFF; margin: 4px 0; line-height: 1.1; }
+.result .r-note { font-size: 13px; color: #C5D1E4; }
+
+.callout {
+    background: #FFFFFF;
+    border: 1px solid #E3E8EF;
+    border-left: 4px solid #2F5BEA;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 18px;
+}
+.callout b { color: #0F1B2D; }
+.callout span { color: #667085; font-size: 13.5px; }
+
+.footer {
+    border-top: 1px solid #E3E8EF;
+    text-align: center;
+    color: #98A2B3;
+    font-size: 12px;
+    padding: 16px 0 4px;
+    margin-top: 28px;
+}
+
+@media (max-width: 768px) {
+    .block-container { padding-left: 1rem; padding-right: 1rem; }
+    h1 { font-size: 24px !important; }
+    .kpi .k-value { font-size: 23px; }
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
 
 # =====================================================
-# 4. LOAD MODEL AND DATASET
+# 3. LOAD MODEL AND DATASET
 # =====================================================
+
 
 @st.cache_resource
 def load_model():
@@ -279,49 +209,31 @@ def load_data():
 try:
     model = load_model()
     df = load_data()
-
 except Exception as e:
     st.error(f"Unable to load project files: {e}")
     st.stop()
 
-
 required_columns = [
-    "Crop",
-    "State",
-    "Season",
-    "Crop_Year",
-    "Area",
-    "Annual_Rainfall",
-    "Avg_Temperature",
-    "Yield"
+    "Crop", "State", "Season", "Crop_Year", "Area",
+    "Annual_Rainfall", "Avg_Temperature", "Yield",
 ]
-
-missing_columns = [
-    col for col in required_columns
-    if col not in df.columns
-]
-
+missing_columns = [c for c in required_columns if c not in df.columns]
 if missing_columns:
     st.error(f"Missing dataset columns: {missing_columns}")
     st.stop()
-
 if df.empty:
     st.error("The agricultural dataset is empty.")
     st.stop()
 
+# =====================================================
+# 4. HELPERS
+# =====================================================
 
-# =====================================================
-# 5. COMMON FUNCTIONS
-# =====================================================
 
 def page_header(title, subtitle):
     st.markdown(
-        f"""
-        <div class="small-label">MY FARM / CROPWISE AI</div>
-        <h1>{title}</h1>
-        <div class="page-subtitle">{subtitle}</div>
-        """,
-        unsafe_allow_html=True
+        f'<div class="page-head"><h1>{title}</h1><p>{subtitle}</p></div>',
+        unsafe_allow_html=True,
     )
 
 
@@ -331,378 +243,295 @@ def section_title(title, subtitle=None):
         st.caption(subtitle)
 
 
-def style_chart(fig, height=370):
+def kpi(label, value, note="", tone=""):
+    return (
+        f'<div class="kpi {tone}"><div class="k-label">{label}</div>'
+        f'<div class="k-value">{value}</div>'
+        f'<div class="k-note">{note}</div></div>'
+    )
+
+
+def callout(title, text):
+    st.markdown(
+        f'<div class="callout"><b>{title}</b><br><span>{text}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def style_chart(fig, height=360):
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=18, r=18, t=55, b=40),
-        font=dict(
-            family="Inter",
-            size=11,
-            color="#53666A"
-        ),
-        title_font=dict(
-            size=15,
-            color="#183B42"
-        ),
+        margin=dict(l=16, r=16, t=48, b=36),
+        font=dict(family="Manrope", size=12, color="#475467"),
+        title_font=dict(size=15, color="#0F1B2D"),
         paper_bgcolor="white",
         plot_bgcolor="white",
         legend=dict(
             bgcolor="rgba(255,255,255,0)",
             orientation="h",
-            yanchor="bottom",
-            y=1.02,
-            xanchor="right",
-            x=1
+            yanchor="bottom", y=1.02,
+            xanchor="right", x=1,
         ),
-        hoverlabel=dict(
-            bgcolor="#183B42",
-            font_color="white",
-            font_family="Inter"
-        )
+        hoverlabel=dict(bgcolor="#0F1B2D", font_color="white", font_family="Manrope"),
     )
-
-    fig.update_xaxes(
-        showgrid=False,
-        linecolor="#DCE5E2",
-        ticks="outside",
-        tickfont=dict(size=10)
-    )
-
-    fig.update_yaxes(
-        gridcolor="#E9EFEC",
-        zeroline=False,
-        tickfont=dict(size=10)
-    )
-
+    fig.update_xaxes(showgrid=False, linecolor="#E3E8EF", tickfont=dict(size=11))
+    fig.update_yaxes(gridcolor="#EEF1F6", zeroline=False, tickfont=dict(size=11))
     return fig
 
 
-def show_chart(fig, height=370):
+def show_chart(fig, height=360, key=None):
     style_chart(fig, height)
-
     st.plotly_chart(
         fig,
         use_container_width=True,
-        config={
-            "displayModeBar": False,
-            "responsive": True
-        }
+        key=key,
+        config={"displayModeBar": False, "responsive": True},
     )
+
+
+def clip_top(data, col="Yield", q=0.98):
+    """Trim extreme outliers so skewed yields stay readable in charts."""
+    return data[data[col] <= data[col].quantile(q)]
 
 
 def footer():
     st.markdown(
-        """
-        <div class="footer">
-            MY FARM | CROPWISE AI
-            <br>
-            Agricultural Intelligence & Data Analytics Platform
-        </div>
-        """,
-        unsafe_allow_html=True
+        '<div class="footer">My Farm · CropWise AI · '
+        "Agricultural analytics and yield prediction</div>",
+        unsafe_allow_html=True,
     )
 
 
 # =====================================================
-# 6. SIDEBAR NAVIGATION
+# 5. SIDEBAR
 # =====================================================
 
 with st.sidebar:
-
     st.markdown(
         """
-        <div style="padding:20px 5px 12px;">
-            <div style="font-size:37px;">🌾</div>
-            <div style="
-                font-size:22px;
-                font-weight:800;
-                letter-spacing:1px;
-                color:white;">
-                CROPWISE AI
+        <div style="padding:18px 4px 6px;">
+            <div style="font-size:30px;">🌾</div>
+            <div style="font-size:21px;font-weight:800;color:#FFFFFF;margin-top:4px;">
+                CropWise AI
             </div>
-            <div style="
-                font-size:11px;
-                color:#B8D3C2;
-                letter-spacing:2px;">
-                MY FARM ANALYTICS
+            <div style="font-size:12.5px;color:#8EA0BC;margin-top:2px;">
+                Farm analytics workspace
             </div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
-
     st.divider()
-
-    st.markdown(
-        """
-        <div style="
-            font-size:11px;
-            font-weight:800;
-            letter-spacing:1.5px;">
-            WORKSPACE
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
 
     page = st.radio(
         "Navigation",
-        [
-            "🏠 Farm Overview",
-            "🤖 Yield Prediction",
-            "📊 Crop Analytics",
-            "🗺️ State Insights",
-            "ℹ️ About Project"
-        ],
-        label_visibility="collapsed"
+        ["Overview", "Yield Prediction", "Crop Analytics", "State Insights", "About"],
+        label_visibility="collapsed",
     )
 
     st.divider()
 
     st.markdown(
-        """
-        <div style="
-            background:#254F49;
-            padding:13px;
-            border-radius:9px;">
-            <div style="font-size:11px;color:#B9D8D0;">
-                PROJECT STATUS
+        f"""
+        <div style="background:#16253B;border-radius:10px;padding:14px;">
+            <div style="font-size:12px;color:#8EA0BC;">Dataset</div>
+            <div style="font-size:15px;font-weight:700;color:#FFFFFF;margin-top:3px;">
+                {len(df):,} records
             </div>
-            <div style="
-                font-size:14px;
-                font-weight:700;
-                color:white;
-                margin-top:5px;">
-                ● Analytics Dashboard
-            </div>
-            <div style="
-                font-size:11px;
-                color:#D3E5E1;
-                margin-top:5px;">
-                Machine Learning Enabled
+            <div style="font-size:12px;color:#8EA0BC;margin-top:3px;">
+                {int(df['Crop_Year'].min())} – {int(df['Crop_Year'].max())} ·
+                {df['State'].nunique()} states
             </div>
         </div>
         """,
-        unsafe_allow_html=True
+        unsafe_allow_html=True,
     )
-
 
 # =====================================================
-# 7. FARM OVERVIEW
+# 6. OVERVIEW
 # =====================================================
 
-if page == "🏠 Farm Overview":
+if page == "Overview":
 
-    st.markdown(
-        """
-        <div class="top-banner">
-            <div style="
-                font-size:11px;
-                font-weight:700;
-                letter-spacing:2px;
-                color:#D2E9D9;">
-                AGRICULTURAL INTELLIGENCE
-            </div>
-            <h2>My Farm – CropWise AI</h2>
-            <p>
-                Monitor agricultural data, explore crop performance
-                and understand historical yield patterns.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    page_header(
+        "Farm Overview",
+        "A snapshot of crop performance, seasons, regions and climate across your dataset.",
     )
 
-    section_title(
-        "Agricultural Performance",
-        "Key indicators calculated from your cleaned agricultural dataset."
-    )
+    cols = st.columns(5)
+    cards = [
+        ("Total records", f"{len(df):,}", "Rows in cleaned dataset", "accent"),
+        ("Crops", f"{df['Crop'].nunique():,}", "Unique crop types", ""),
+        ("States", f"{df['State'].nunique():,}", "Regions covered", ""),
+        ("Average yield", f"{df['Yield'].mean():.2f}", "Across all records", "gold"),
+        ("Average rainfall", f"{df['Annual_Rainfall'].mean():,.0f}", "Annual, per record", "teal"),
+    ]
+    for col, (a, b, c, d) in zip(cols, cards):
+        col.markdown(kpi(a, b, c, d), unsafe_allow_html=True)
 
-    c1, c2, c3, c4 = st.columns(4)
+    st.write("")
 
-    c1.metric("TOTAL RECORDS", f"{len(df):,}")
-    c2.metric("UNIQUE CROPS", f"{df['Crop'].nunique():,}")
-    c3.metric("STATES COVERED", f"{df['State'].nunique():,}")
-    c4.metric("AVG. RAINFALL", f"{df['Annual_Rainfall'].mean():,.0f}")
+    best_crop = df.groupby("Crop")["Yield"].mean().idxmax()
+    best_state = df.groupby("State")["Yield"].mean().idxmax()
+    best_season = df.groupby("Season")["Yield"].mean().idxmax()
+    best_year = df.groupby("Crop_Year")["Yield"].mean().idxmax()
 
-    st.divider()
+    h = st.columns(4)
+    h[0].markdown(kpi("Highest-yield crop", best_crop, "By average yield"), unsafe_allow_html=True)
+    h[1].markdown(kpi("Highest-yield state", best_state, "By average yield"), unsafe_allow_html=True)
+    h[2].markdown(kpi("Best season", best_season, "By average yield"), unsafe_allow_html=True)
+    h[3].markdown(kpi("Peak year", f"{int(best_year)}", "By average yield"), unsafe_allow_html=True)
 
+    st.write("")
+
+    # Row 1: yearly trend + season share
+    left, right = st.columns([2, 1])
+
+    with left:
+        with st.container(border=True):
+            section_title("Yield trend over time", "Average yield per crop year.")
+            yearly = df.groupby("Crop_Year", as_index=False)["Yield"].mean()
+            fig = px.area(yearly, x="Crop_Year", y="Yield", markers=True,
+                          color_discrete_sequence=[PRIMARY])
+            fig.update_traces(line=dict(width=3), fillcolor="rgba(47,91,234,0.12)")
+            show_chart(fig, 350)
+
+    with right:
+        with st.container(border=True):
+            section_title("Records by season", "Share of all records.")
+            season_share = df["Season"].value_counts().reset_index()
+            season_share.columns = ["Season", "Records"]
+            fig = px.pie(season_share, names="Season", values="Records", hole=0.6,
+                         color_discrete_sequence=CHART_COLORS)
+            fig.update_traces(textposition="inside", textinfo="percent")
+            show_chart(fig, 350)
+
+    # Row 2: top crops + treemap
     left, right = st.columns(2)
 
     with left:
         with st.container(border=True):
-
-            section_title("Crop Yield Ranking")
-
+            section_title("Top crops", "Average yield, highest 12.")
             crop_yield = (
-                df.groupby("Crop", as_index=False)["Yield"]
-                .mean()
-                .sort_values("Yield", ascending=False)
-                .head(15)
+                df.groupby("Crop", as_index=False)["Yield"].mean()
+                .sort_values("Yield", ascending=False).head(12)
                 .sort_values("Yield")
             )
-
-            fig = px.bar(
-                crop_yield,
-                x="Yield",
-                y="Crop",
-                orientation="h",
-                color="Crop",
-                color_discrete_sequence=CHART_COLORS,
-                title="Top 15 Crops by Average Yield"
-            )
-
-            fig.update_layout(showlegend=False)
-            show_chart(fig, 430)
+            fig = px.bar(crop_yield, x="Yield", y="Crop", orientation="h",
+                         color="Yield", color_continuous_scale=BLUE_SCALE)
+            fig.update_layout(coloraxis_showscale=False)
+            show_chart(fig, 420)
 
     with right:
         with st.container(border=True):
-
-            section_title("Seasonal Performance")
-
-            season_data = (
-                df.groupby("Season", as_index=False)["Yield"]
-                .mean()
-                .sort_values("Yield", ascending=False)
+            section_title("Cultivated area by state", "Box size is total area; colour is average yield.")
+            state_sum = df.groupby("State", as_index=False).agg(
+                Total_Area=("Area", "sum"), Average_Yield=("Yield", "mean")
             )
+            fig = px.treemap(state_sum, path=["State"], values="Total_Area",
+                             color="Average_Yield", color_continuous_scale=WARM_SCALE)
+            fig.update_traces(textinfo="label+percent root")
+            show_chart(fig, 420)
 
-            fig2 = px.bar(
-                season_data,
-                x="Season",
-                y="Yield",
-                color="Season",
-                color_discrete_sequence=CHART_COLORS,
-                title="Average Yield by Season"
+    # Row 3: distribution + season box
+    left, right = st.columns(2)
+
+    with left:
+        with st.container(border=True):
+            section_title("Yield distribution", "Top 2% of values trimmed for readability.")
+            fig = px.histogram(clip_top(df), x="Yield", nbins=45,
+                               color_discrete_sequence=[TEAL])
+            fig.update_layout(bargap=0.05, yaxis_title="Records")
+            show_chart(fig, 360)
+
+    with right:
+        with st.container(border=True):
+            section_title("Yield spread by season", "Median, quartiles and range.")
+            fig = px.box(clip_top(df), x="Season", y="Yield", color="Season",
+                         color_discrete_sequence=CHART_COLORS)
+            fig.update_layout(showlegend=False)
+            show_chart(fig, 360)
+
+    # Row 4: climate + area over time
+    left, right = st.columns(2)
+
+    with left:
+        with st.container(border=True):
+            section_title("Climate by year", "Average rainfall and temperature.")
+            clim = df.groupby("Crop_Year", as_index=False).agg(
+                Rainfall=("Annual_Rainfall", "mean"),
+                Temperature=("Avg_Temperature", "mean"),
             )
+            fig = make_subplots(specs=[[{"secondary_y": True}]])
+            fig.add_trace(go.Bar(x=clim["Crop_Year"], y=clim["Rainfall"], name="Rainfall",
+                                 marker_color="#BFD0FA"), secondary_y=False)
+            fig.add_trace(go.Scatter(x=clim["Crop_Year"], y=clim["Temperature"],
+                                     name="Temperature", mode="lines+markers",
+                                     line=dict(color=WHEAT, width=3)), secondary_y=True)
+            fig.update_yaxes(title_text="Rainfall", secondary_y=False)
+            fig.update_yaxes(title_text="Temperature", secondary_y=True, showgrid=False)
+            show_chart(fig, 360)
 
-            fig2.update_layout(showlegend=False)
-            show_chart(fig2, 430)
-
-    with st.container(border=True):
-
-        section_title(
-            "Annual Agricultural Trends",
-            "Historical average crop yield across available years."
-        )
-
-        yearly_data = (
-            df.groupby("Crop_Year", as_index=False)["Yield"]
-            .mean()
-            .sort_values("Crop_Year")
-        )
-
-        fig3 = px.line(
-            yearly_data,
-            x="Crop_Year",
-            y="Yield",
-            markers=True,
-            color_discrete_sequence=["#16765A"],
-            title="Year-wise Average Crop Yield"
-        )
-
-        fig3.update_traces(
-            line=dict(width=3),
-            marker=dict(size=6)
-        )
-
-        show_chart(fig3, 350)
-
+    with right:
+        with st.container(border=True):
+            section_title("Cultivated area by year", "Total area recorded each year.")
+            area_year = df.groupby("Crop_Year", as_index=False)["Area"].sum()
+            fig = px.bar(area_year, x="Crop_Year", y="Area",
+                         color_discrete_sequence=[TEAL])
+            show_chart(fig, 360)
 
 # =====================================================
-# 8. YIELD PREDICTION
+# 7. YIELD PREDICTION
 # =====================================================
 
-elif page == "🤖 Yield Prediction":
+elif page == "Yield Prediction":
 
     page_header(
         "Crop Yield Prediction",
-        "Machine learning-based yield estimation using farm and climate inputs."
+        "Estimate yield from crop, location and climate inputs, then see how it compares with history.",
     )
 
-    st.markdown(
-        """
-        <div class="info-panel">
-            <h4>Random Forest Regression Model</h4>
-            <p>
-                Enter agricultural conditions to generate a yield estimate
-                using your existing trained machine learning model.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    callout(
+        "Random Forest regression model",
+        "Enter your conditions below. Charts after the result show how the estimate "
+        "compares with historical yields and how it responds to rainfall and temperature.",
     )
-
-    st.divider()
 
     with st.form("crop_prediction_form"):
-
-        section_title("01. Crop & Location Information")
-
+        section_title("Crop and location")
         c1, c2 = st.columns(2)
-
         with c1:
-            crop = st.selectbox(
-                "Select Crop",
-                sorted(df["Crop"].dropna().unique())
-            )
-
-            state = st.selectbox(
-                "Select State",
-                sorted(df["State"].dropna().unique())
-            )
-
+            crop = st.selectbox("Crop", sorted(df["Crop"].dropna().unique()))
+            state = st.selectbox("State", sorted(df["State"].dropna().unique()))
         with c2:
-            season = st.selectbox(
-                "Select Season",
-                sorted(df["Season"].dropna().unique())
-            )
-
+            season = st.selectbox("Season", sorted(df["Season"].dropna().unique()))
             year = st.number_input(
-                "Crop Year",
+                "Crop year",
                 min_value=int(df["Crop_Year"].min()),
                 max_value=int(df["Crop_Year"].max()),
                 value=int(df["Crop_Year"].max()),
-                step=1
+                step=1,
             )
 
         st.divider()
-
-        section_title("02. Farm & Climate Conditions")
-
+        section_title("Farm and climate")
         c3, c4, c5 = st.columns(3)
-
         with c3:
-            area = st.number_input(
-                "Cultivated Area",
-                min_value=0.01,
-                value=100.0
-            )
-
+            area = st.number_input("Cultivated area", min_value=0.01, value=100.0)
         with c4:
             rainfall = st.number_input(
-                "Annual Rainfall",
-                min_value=0.0,
-                value=float(df["Annual_Rainfall"].median())
+                "Annual rainfall", min_value=0.0,
+                value=float(df["Annual_Rainfall"].median()),
             )
-
         with c5:
             temperature = st.number_input(
-                "Average Temperature",
-                value=float(df["Avg_Temperature"].median())
+                "Average temperature", value=float(df["Avg_Temperature"].median())
             )
 
-        st.divider()
-
-        submitted = st.form_submit_button(
-            "GENERATE YIELD PREDICTION",
-            use_container_width=True
-        )
+        submitted = st.form_submit_button("Generate yield prediction", use_container_width=True)
 
     if submitted:
-
-        # Preserve the original seven model input columns and order.
-
         input_data = pd.DataFrame({
             "Crop": [crop],
             "State": [state],
@@ -710,576 +539,586 @@ elif page == "🤖 Yield Prediction":
             "Crop_Year": [year],
             "Area": [area],
             "Annual_Rainfall": [rainfall],
-            "Avg_Temperature": [temperature]
+            "Avg_Temperature": [temperature],
         })
 
         try:
-            prediction = model.predict(input_data)[0]
-
-            st.markdown(
-                f"""
-                <div class="result-panel">
-                    <div class="result-label">
-                        MODEL PREDICTION RESULT
-                    </div>
-                    <div class="result-value">
-                        {prediction:,.2f}
-                    </div>
-                    <div style="color:#63796C;font-size:12px;">
-                        Estimated crop yield
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            r1, r2, r3 = st.columns(3)
-
-            r1.metric("SELECTED CROP", crop)
-            r2.metric("SELECTED STATE", state)
-            r3.metric("SELECTED SEASON", season)
-
-            st.success(
-                "Your crop yield estimate has been generated successfully."
-            )
-
-            st.info(
-                "This estimate is based on historical data and the trained "
-                "Random Forest model. Actual yield may differ depending on "
-                "local farming conditions and other factors."
-            )
-
-            with st.expander("View prediction input details"):
-                st.dataframe(
-                    input_data,
-                    use_container_width=True,
-                    hide_index=True
-                )
-
+            prediction = float(model.predict(input_data)[0])
         except Exception as e:
             st.error(f"Prediction could not be generated: {e}")
+            st.stop()
 
+        crop_hist = df[df["Crop"] == crop]["Yield"]
+        crop_avg = crop_hist.mean()
+        pct = float((crop_hist < prediction).mean() * 100)
+        diff = ((prediction - crop_avg) / crop_avg * 100) if crop_avg else 0
 
-# =====================================================
-# 9. CROP ANALYTICS
-# =====================================================
-
-elif page == "📊 Crop Analytics":
-
-    page_header(
-        "Crop Analytics",
-        "Explore agricultural performance through interactive visualizations."
-    )
-
-    filter_col, info_col = st.columns([1, 2])
-
-    with filter_col:
-        selected_state = st.selectbox(
-            "FILTER BY STATE",
-            ["All States"] + sorted(df["State"].dropna().unique())
+        st.write("")
+        st.markdown(
+            f"""
+            <div class="result">
+                <div class="r-label">Estimated yield for {crop} in {state} ({season})</div>
+                <div class="r-value">{prediction:,.2f}</div>
+                <div class="r-note">
+                    {abs(diff):.1f}% {'above' if diff >= 0 else 'below'} the historical average
+                    for this crop · higher than {pct:.0f}% of past records
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
-    filtered = (
-        df.copy()
-        if selected_state == "All States"
-        else df[df["State"] == selected_state].copy()
-    )
+        # Row 1: gauge + benchmark comparison
+        left, right = st.columns(2)
 
-    if filtered.empty:
-        st.warning("No records found for this selection.")
+        with left:
+            with st.container(border=True):
+                section_title("Where this estimate sits", "Against all historical yields of this crop.")
+                p25, p75, p95 = crop_hist.quantile([0.25, 0.75, 0.95])
+                max_val = max(prediction, p95) * 1.15
+                gauge = go.Figure(go.Indicator(
+                    mode="gauge+number+delta",
+                    value=prediction,
+                    number=dict(valueformat=",.2f"),
+                    delta=dict(reference=float(crop_avg), valueformat=",.2f"),
+                    gauge=dict(
+                        axis=dict(range=[0, max_val]),
+                        bar=dict(color=PRIMARY),
+                        steps=[
+                            dict(range=[0, p25], color="#FBE4E5"),
+                            dict(range=[p25, p75], color="#EEF1F6"),
+                            dict(range=[p75, max_val], color="#DDF3EF"),
+                        ],
+                        threshold=dict(line=dict(color=WHEAT, width=4), value=float(crop_avg)),
+                    ),
+                ))
+                show_chart(gauge, 340)
+                st.caption("Red: bottom quarter · Grey: middle half · Green: top quarter. "
+                           "Gold line marks the crop's historical average.")
 
-    else:
+        with right:
+            with st.container(border=True):
+                section_title("Compared with benchmarks", "Average historical yields.")
+                bench = [("Your estimate", prediction), (f"All {crop}", crop_avg)]
+                cs = df[(df["Crop"] == crop) & (df["State"] == state)]["Yield"]
+                if len(cs):
+                    bench.append((f"{crop} in {state}", cs.mean()))
+                cse = df[(df["Crop"] == crop) & (df["Season"] == season)]["Yield"]
+                if len(cse):
+                    bench.append((f"{crop}, {season}", cse.mean()))
+                bench_df = pd.DataFrame(bench, columns=["Benchmark", "Yield"])
+                fig = px.bar(bench_df, x="Benchmark", y="Yield", color="Benchmark",
+                             color_discrete_sequence=[WHEAT, PRIMARY, TEAL, "#7C4DFF"],
+                             text_auto=".2f")
+                fig.update_layout(showlegend=False)
+                show_chart(fig, 340)
 
-        st.divider()
+        # Row 2: distribution with marker + yearly history
+        left, right = st.columns(2)
 
-        section_title(
-            "Regional Performance Indicators",
-            f"Current analysis: {selected_state}"
-        )
+        with left:
+            with st.container(border=True):
+                section_title("Historical yield distribution", f"All {crop} records.")
+                fig = px.histogram(crop_hist, x="Yield", nbins=35,
+                                   color_discrete_sequence=["#9DB4F5"])
+                fig.add_vline(x=prediction, line_color=WHEAT, line_width=3,
+                              annotation_text="Estimate", annotation_position="top")
+                fig.update_layout(yaxis_title="Records", showlegend=False)
+                show_chart(fig, 340)
 
-        c1, c2, c3 = st.columns(3)
+        with right:
+            with st.container(border=True):
+                section_title("Yield history", f"{crop} average by year, with your estimate.")
+                hist_y = df[df["Crop"] == crop].groupby("Crop_Year", as_index=False)["Yield"].mean()
+                fig = px.line(hist_y, x="Crop_Year", y="Yield", markers=True,
+                              color_discrete_sequence=[PRIMARY])
+                fig.add_trace(go.Scatter(x=[year], y=[prediction], mode="markers",
+                                         name="Estimate",
+                                         marker=dict(size=14, color=WHEAT,
+                                                     line=dict(color="white", width=2))))
+                show_chart(fig, 340)
 
-        c1.metric(
-            "AVERAGE YIELD",
-            f"{filtered['Yield'].mean():.2f}"
-        )
+        # Row 3: what-if sweeps
+        st.write("")
+        section_title("What-if analysis",
+                      "How the model's estimate changes as one input varies and the rest stay fixed.")
 
-        c2.metric(
-            "AVERAGE RAINFALL",
-            f"{filtered['Annual_Rainfall'].mean():,.0f}"
-        )
-
-        c3.metric(
-            "TOTAL CULTIVATED AREA",
-            f"{filtered['Area'].sum():,.0f}"
-        )
-
-        st.divider()
+        def sweep(col, values):
+            d = pd.concat([input_data] * len(values), ignore_index=True)
+            d[col] = values
+            return model.predict(d)
 
         left, right = st.columns(2)
 
         with left:
             with st.container(border=True):
-
-                section_title("Crop-wise Performance")
-
-                crop_data = (
-                    filtered.groupby("Crop", as_index=False)["Yield"]
-                    .mean()
-                    .sort_values("Yield", ascending=False)
-                    .head(15)
-                    .sort_values("Yield")
-                )
-
-                fig = px.bar(
-                    crop_data,
-                    x="Yield",
-                    y="Crop",
-                    orientation="h",
-                    color="Crop",
-                    color_discrete_sequence=CHART_COLORS,
-                    title="Average Yield by Crop"
-                )
-
-                fig.update_layout(showlegend=False)
-                show_chart(fig, 400)
+                rain_vals = np.linspace(df["Annual_Rainfall"].quantile(0.02),
+                                        df["Annual_Rainfall"].quantile(0.98), 25)
+                try:
+                    rain_pred = sweep("Annual_Rainfall", rain_vals)
+                    fig = px.line(x=rain_vals, y=rain_pred, markers=True,
+                                  labels={"x": "Annual rainfall", "y": "Predicted yield"},
+                                  title="Predicted yield vs rainfall",
+                                  color_discrete_sequence=[TEAL])
+                    fig.add_trace(go.Scatter(x=[rainfall], y=[prediction], mode="markers",
+                                             name="Your input",
+                                             marker=dict(size=13, color=WHEAT,
+                                                         line=dict(color="white", width=2))))
+                    show_chart(fig, 340)
+                except Exception as e:
+                    st.warning(f"Rainfall sensitivity unavailable: {e}")
 
         with right:
             with st.container(border=True):
+                temp_vals = np.linspace(df["Avg_Temperature"].quantile(0.02),
+                                        df["Avg_Temperature"].quantile(0.98), 25)
+                try:
+                    temp_pred = sweep("Avg_Temperature", temp_vals)
+                    fig = px.line(x=temp_vals, y=temp_pred, markers=True,
+                                  labels={"x": "Average temperature", "y": "Predicted yield"},
+                                  title="Predicted yield vs temperature",
+                                  color_discrete_sequence=[RED])
+                    fig.add_trace(go.Scatter(x=[temperature], y=[prediction], mode="markers",
+                                             name="Your input",
+                                             marker=dict(size=13, color=WHEAT,
+                                                         line=dict(color="white", width=2))))
+                    show_chart(fig, 340)
+                except Exception as e:
+                    st.warning(f"Temperature sensitivity unavailable: {e}")
 
-                section_title("Seasonal Analysis")
+        st.info(
+            "This estimate comes from historical data and a trained Random Forest model. "
+            "Actual yield depends on local conditions, inputs and management."
+        )
 
-                season_data = (
-                    filtered.groupby("Season", as_index=False)["Yield"]
-                    .mean()
-                    .sort_values("Yield", ascending=False)
-                )
-
-                fig2 = px.bar(
-                    season_data,
-                    x="Season",
-                    y="Yield",
-                    color="Season",
-                    color_discrete_sequence=CHART_COLORS,
-                    title="Average Yield by Season"
-                )
-
-                fig2.update_layout(showlegend=False)
-                show_chart(fig2, 400)
-
-        with st.container(border=True):
-
-            section_title(
-                "Rainfall vs Yield Analysis",
-                "Explore the relationship between annual rainfall and crop yield."
-            )
-
-            sample_data = filtered.sample(
-                n=min(2000, len(filtered)),
-                random_state=42
-            )
-
-            fig3 = px.scatter(
-                sample_data,
-                x="Annual_Rainfall",
-                y="Yield",
-                color="Season",
-                hover_data=["Crop", "State"],
-                opacity=0.7,
-                color_discrete_sequence=CHART_COLORS,
-                title="Rainfall Distribution and Crop Yield"
-            )
-
-            fig3.update_traces(marker=dict(size=7))
-            show_chart(fig3, 420)
-
-        with st.container(border=True):
-
-            section_title(
-                "Agricultural Dataset Preview",
-                "First 20 records after applying the selected state filter."
-            )
-
-            st.dataframe(
-                filtered.head(20),
-                use_container_width=True,
-                hide_index=True
-            )
-
+        with st.expander("Prediction input details"):
+            st.dataframe(input_data, use_container_width=True, hide_index=True)
 
 # =====================================================
-# 10. STATE INSIGHTS - NEW PAGE
+# 8. CROP ANALYTICS
 # =====================================================
 
-elif page == "🗺️ State Insights":
+elif page == "Crop Analytics":
+
+    page_header(
+        "Crop Analytics",
+        "Filter by state and years, then explore performance, trends and relationships.",
+    )
+
+    f1, f2 = st.columns([1, 2])
+    with f1:
+        selected_state = st.selectbox(
+            "State", ["All states"] + sorted(df["State"].dropna().unique())
+        )
+    with f2:
+        y_min, y_max = int(df["Crop_Year"].min()), int(df["Crop_Year"].max())
+        if y_min < y_max:
+            year_range = st.slider("Crop years", y_min, y_max, (y_min, y_max))
+        else:
+            year_range = (y_min, y_max)
+
+    filtered = df[df["Crop_Year"].between(year_range[0], year_range[1])].copy()
+    if selected_state != "All states":
+        filtered = filtered[filtered["State"] == selected_state]
+
+    if filtered.empty:
+        st.warning("No records match these filters. Try a wider year range or a different state.")
+    else:
+        st.write("")
+        k = st.columns(4)
+        k[0].markdown(kpi("Average yield", f"{filtered['Yield'].mean():.2f}",
+                          f"{len(filtered):,} records", "accent"), unsafe_allow_html=True)
+        k[1].markdown(kpi("Average rainfall", f"{filtered['Annual_Rainfall'].mean():,.0f}",
+                          "Annual", "teal"), unsafe_allow_html=True)
+        k[2].markdown(kpi("Average temperature", f"{filtered['Avg_Temperature'].mean():.1f}",
+                          "Per record"), unsafe_allow_html=True)
+        k[3].markdown(kpi("Total cultivated area", f"{filtered['Area'].sum():,.0f}",
+                          f"{filtered['Crop'].nunique()} crops", "gold"), unsafe_allow_html=True)
+        st.write("")
+
+        tab1, tab2, tab3, tab4 = st.tabs(["Performance", "Trends", "Relationships", "Data"])
+
+        # ---------- Performance ----------
+        with tab1:
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Crop performance", "Top 15 crops by average yield.")
+                    crop_data = (
+                        filtered.groupby("Crop", as_index=False)["Yield"].mean()
+                        .sort_values("Yield", ascending=False).head(15)
+                        .sort_values("Yield")
+                    )
+                    fig = px.bar(crop_data, x="Yield", y="Crop", orientation="h",
+                                 color="Yield", color_continuous_scale=BLUE_SCALE)
+                    fig.update_layout(coloraxis_showscale=False)
+                    show_chart(fig, 460, key="ca_top_crops")
+            with right:
+                with st.container(border=True):
+                    section_title("Area share by crop", "Top 10 crops by cultivated area.")
+                    area_crop = (
+                        filtered.groupby("Crop", as_index=False)["Area"].sum()
+                        .sort_values("Area", ascending=False).head(10)
+                    )
+                    fig = px.pie(area_crop, names="Crop", values="Area", hole=0.55,
+                                 color_discrete_sequence=CHART_COLORS)
+                    fig.update_traces(textinfo="percent")
+                    show_chart(fig, 460, key="ca_area_pie")
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Seasonal performance", "Average yield by season.")
+                    s = (filtered.groupby("Season", as_index=False)["Yield"].mean()
+                         .sort_values("Yield", ascending=False))
+                    fig = px.bar(s, x="Season", y="Yield", color="Season",
+                                 color_discrete_sequence=CHART_COLORS, text_auto=".2f")
+                    fig.update_layout(showlegend=False)
+                    show_chart(fig, 360, key="ca_season_bar")
+            with right:
+                with st.container(border=True):
+                    section_title("Yield spread, top crops", "Distribution for the 8 most-recorded crops.")
+                    top8 = filtered["Crop"].value_counts().head(8).index
+                    fig = px.box(clip_top(filtered[filtered["Crop"].isin(top8)]),
+                                 x="Crop", y="Yield", color="Crop",
+                                 color_discrete_sequence=CHART_COLORS)
+                    fig.update_layout(showlegend=False)
+                    fig.update_xaxes(tickangle=-30)
+                    show_chart(fig, 360, key="ca_box")
+
+        # ---------- Trends ----------
+        with tab2:
+            with st.container(border=True):
+                crops_here = sorted(filtered["Crop"].unique())
+                pick = st.selectbox("Choose a crop", crops_here, key="trend_crop")
+                one = filtered[filtered["Crop"] == pick]
+                yr = one.groupby("Crop_Year", as_index=False).agg(
+                    Yield=("Yield", "mean"), Area=("Area", "sum"))
+                fig = make_subplots(specs=[[{"secondary_y": True}]])
+                fig.add_trace(go.Bar(x=yr["Crop_Year"], y=yr["Area"], name="Area",
+                                     marker_color="#D6E0FB"), secondary_y=False)
+                fig.add_trace(go.Scatter(x=yr["Crop_Year"], y=yr["Yield"], name="Avg yield",
+                                         mode="lines+markers",
+                                         line=dict(color=PRIMARY, width=3)), secondary_y=True)
+                fig.update_layout(title=f"{pick}: yield and area by year")
+                fig.update_yaxes(title_text="Area", secondary_y=False)
+                fig.update_yaxes(title_text="Yield", secondary_y=True, showgrid=False)
+                show_chart(fig, 400, key="ca_trend_one")
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Leading crops over time", "Average yield of the 5 most-recorded crops.")
+                    top5 = filtered["Crop"].value_counts().head(5).index
+                    t5 = (filtered[filtered["Crop"].isin(top5)]
+                          .groupby(["Crop_Year", "Crop"], as_index=False)["Yield"].mean())
+                    fig = px.line(t5, x="Crop_Year", y="Yield", color="Crop",
+                                  color_discrete_sequence=CHART_COLORS)
+                    show_chart(fig, 380, key="ca_top5_lines")
+            with right:
+                with st.container(border=True):
+                    section_title("Season mix over time", "Records per season each year.")
+                    mix = (filtered.groupby(["Crop_Year", "Season"], as_index=False)
+                           .size().rename(columns={"size": "Records"}))
+                    fig = px.area(mix, x="Crop_Year", y="Records", color="Season",
+                                  color_discrete_sequence=CHART_COLORS)
+                    show_chart(fig, 380, key="ca_season_mix")
+
+        # ---------- Relationships ----------
+        with tab3:
+            sample = filtered[filtered["Yield"] > 0].sample(
+                n=min(2000, len(filtered[filtered["Yield"] > 0])), random_state=42
+            ) if (filtered["Yield"] > 0).any() else filtered
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Rainfall vs yield", "Sample of up to 2,000 records, log scale on yield.")
+                    fig = px.scatter(sample, x="Annual_Rainfall", y="Yield", color="Season",
+                                     hover_data=["Crop", "State"], opacity=0.65, log_y=True,
+                                     color_discrete_sequence=CHART_COLORS)
+                    fig.update_traces(marker=dict(size=7))
+                    show_chart(fig, 400, key="ca_rain_scatter")
+            with right:
+                with st.container(border=True):
+                    section_title("Temperature vs yield", "Same sample, coloured by season.")
+                    fig = px.scatter(sample, x="Avg_Temperature", y="Yield", color="Season",
+                                     hover_data=["Crop", "State"], opacity=0.65, log_y=True,
+                                     color_discrete_sequence=CHART_COLORS)
+                    fig.update_traces(marker=dict(size=7))
+                    show_chart(fig, 400, key="ca_temp_scatter")
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Area vs yield", "Do larger plantings yield more or less?")
+                    fig = px.scatter(sample, x="Area", y="Yield", color="Season",
+                                     hover_data=["Crop", "State"], opacity=0.65,
+                                     log_x=True, log_y=True,
+                                     color_discrete_sequence=CHART_COLORS)
+                    fig.update_traces(marker=dict(size=7))
+                    show_chart(fig, 400, key="ca_area_scatter")
+            with right:
+                with st.container(border=True):
+                    section_title("Correlation matrix", "Pearson correlation between numeric fields.")
+                    corr = filtered[["Crop_Year", "Area", "Annual_Rainfall",
+                                     "Avg_Temperature", "Yield"]].corr()
+                    fig = px.imshow(corr, text_auto=".2f", zmin=-1, zmax=1,
+                                    color_continuous_scale=DIVERGING, aspect="auto")
+                    show_chart(fig, 400, key="ca_corr")
+
+        # ---------- Data ----------
+        with tab4:
+            with st.container(border=True):
+                section_title("Dataset preview", "First 200 records after filters.")
+                st.dataframe(filtered.head(200), use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download filtered data (CSV)",
+                    filtered.to_csv(index=False).encode("utf-8"),
+                    file_name="cropwise_filtered.csv",
+                    mime="text/csv",
+                )
+
+# =====================================================
+# 9. STATE INSIGHTS
+# =====================================================
+
+elif page == "State Insights":
 
     page_header(
         "State Insights",
-        "Compare regional crop performance, rainfall and agricultural patterns."
+        "Compare regional yield, rainfall, crop mix and seasons across states.",
     )
-
-    st.markdown(
-        """
-        <div class="info-panel">
-            <h4>Regional Agricultural Intelligence</h4>
-            <p>
-                Explore how average crop yield and rainfall differ
-                across states using your historical agricultural dataset.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    # STATE-WISE SUMMARY
 
     state_summary = (
         df.groupby("State", as_index=False)
         .agg(
             Average_Yield=("Yield", "mean"),
             Average_Rainfall=("Annual_Rainfall", "mean"),
+            Average_Temperature=("Avg_Temperature", "mean"),
             Total_Area=("Area", "sum"),
             Crop_Count=("Crop", "nunique"),
-            Records=("Yield", "count")
+            Records=("Yield", "count"),
         )
+        .sort_values("Average_Yield", ascending=False)
     )
 
-    state_summary = state_summary.sort_values(
-        "Average_Yield",
-        ascending=False
+    k = st.columns(4)
+    k[0].markdown(kpi("States analysed", f"{df['State'].nunique():,}", "", "accent"), unsafe_allow_html=True)
+    k[1].markdown(kpi("Average yield", f"{df['Yield'].mean():.2f}", "All states", "gold"), unsafe_allow_html=True)
+    k[2].markdown(kpi("Average rainfall", f"{df['Annual_Rainfall'].mean():,.0f}", "All states", "teal"), unsafe_allow_html=True)
+    k[3].markdown(kpi("Crop records", f"{len(df):,}", ""), unsafe_allow_html=True)
+    st.write("")
+
+    all_states = sorted(df["State"].dropna().unique())
+    default_states = (
+        state_summary.sort_values("Records", ascending=False)["State"].head(8).tolist()
     )
+    selected_states = st.multiselect("States to compare", options=all_states, default=default_states)
 
-    st.divider()
-
-    section_title("National Regional Indicators")
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric("STATES ANALYSED", f"{df['State'].nunique():,}")
-    c2.metric("AVERAGE YIELD", f"{df['Yield'].mean():.2f}")
-    c3.metric("AVERAGE RAINFALL", f"{df['Annual_Rainfall'].mean():,.0f}")
-    c4.metric("TOTAL CROP RECORDS", f"{len(df):,}")
-
-    st.divider()
-
-    # STATE FILTER
-
-    selected_states = st.multiselect(
-        "SELECT STATES TO COMPARE",
-        options=sorted(df["State"].dropna().unique()),
-        default=sorted(df["State"].dropna().unique())[:min(8, df["State"].nunique())]
-    )
-
-    if selected_states:
-
-        state_filtered = state_summary[
-            state_summary["State"].isin(selected_states)
-        ].copy()
-
-        state_records = df[
-            df["State"].isin(selected_states)
-        ].copy()
-
-        left, right = st.columns(2)
-
-        with left:
-            with st.container(border=True):
-
-                section_title("State-wise Yield Ranking")
-
-                ranking = state_filtered.sort_values(
-                    "Average_Yield",
-                    ascending=True
-                )
-
-                fig = px.bar(
-                    ranking,
-                    x="Average_Yield",
-                    y="State",
-                    orientation="h",
-                    color="Average_Yield",
-                    color_continuous_scale=CONTINUOUS_COLORS,
-                    title="Average Yield by State",
-                    labels={
-                        "Average_Yield": "Average Yield",
-                        "State": "State"
-                    }
-                )
-
-                fig.update_layout(coloraxis_showscale=False)
-                show_chart(fig, 430)
-
-        with right:
-            with st.container(border=True):
-
-                section_title("Rainfall Comparison")
-
-                rainfall_data = state_filtered.sort_values(
-                    "Average_Rainfall",
-                    ascending=False
-                )
-
-                fig2 = px.bar(
-                    rainfall_data,
-                    x="State",
-                    y="Average_Rainfall",
-                    color="Average_Rainfall",
-                    color_continuous_scale=[
-                        "#D9E9E3",
-                        "#398F91",
-                        "#2878A8"
-                    ],
-                    title="Average Annual Rainfall by State",
-                    labels={
-                        "Average_Rainfall": "Average Rainfall"
-                    }
-                )
-
-                fig2.update_layout(
-                    coloraxis_showscale=False
-                )
-
-                fig2.update_xaxes(tickangle=-35)
-                show_chart(fig2, 430)
-
-        # CROP COMPARISON
-
-        with st.container(border=True):
-
-            section_title(
-                "State-wise Crop Performance",
-                "Compare average crop yields across selected states."
-            )
-
-            crop_state_data = (
-                state_records.groupby(
-                    ["State", "Crop"],
-                    as_index=False
-                )["Yield"].mean()
-            )
-
-            top_crops = (
-                crop_state_data.groupby("Crop")["Yield"]
-                .mean()
-                .sort_values(ascending=False)
-                .head(10)
-                .index
-            )
-
-            crop_state_data = crop_state_data[
-                crop_state_data["Crop"].isin(top_crops)
-            ]
-
-            fig3 = px.bar(
-                crop_state_data,
-                x="Crop",
-                y="Yield",
-                color="State",
-                barmode="group",
-                color_discrete_sequence=CHART_COLORS,
-                title="Average Yield of Top 10 Crops Across States"
-            )
-
-            fig3.update_xaxes(tickangle=-35)
-            show_chart(fig3, 460)
-
-        # HEATMAP
-
-        with st.container(border=True):
-
-            section_title(
-                "Crop Performance Heatmap",
-                "Colour intensity represents average crop yield."
-            )
-
-            heatmap_data = (
-                crop_state_data.pivot(
-                    index="Crop",
-                    columns="State",
-                    values="Yield"
-                )
-            )
-
-            fig4 = px.imshow(
-                heatmap_data,
-                color_continuous_scale=CONTINUOUS_COLORS,
-                aspect="auto",
-                labels={
-                    "x": "State",
-                    "y": "Crop",
-                    "color": "Average Yield"
-                },
-                title="Crop vs State Yield Comparison"
-            )
-
-            show_chart(fig4, 450)
-
-        # SUMMARY TABLE
-
-        with st.container(border=True):
-
-            section_title("State Performance Summary")
-
-            display_summary = state_filtered.copy()
-
-            display_summary.columns = [
-                "State",
-                "Average Yield",
-                "Average Rainfall",
-                "Total Area",
-                "Unique Crops",
-                "Records"
-            ]
-
-            st.dataframe(
-                display_summary.round(2),
-                use_container_width=True,
-                hide_index=True
-            )
-
+    if not selected_states:
+        st.info("Select at least one state to see regional insights.")
     else:
-        st.info("Select at least one state to display regional insights.")
+        sf = state_summary[state_summary["State"].isin(selected_states)].copy()
+        sr = df[df["State"].isin(selected_states)].copy()
 
+        tab1, tab2, tab3, tab4 = st.tabs(["Ranking", "Crop mix", "Seasons", "Summary table"])
+
+        # ---------- Ranking ----------
+        with tab1:
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Yield ranking", "Average yield by state.")
+                    fig = px.bar(sf.sort_values("Average_Yield"), x="Average_Yield", y="State",
+                                 orientation="h", color="Average_Yield",
+                                 color_continuous_scale=BLUE_SCALE,
+                                 labels={"Average_Yield": "Average yield"})
+                    fig.update_layout(coloraxis_showscale=False)
+                    show_chart(fig, 430, key="si_rank")
+            with right:
+                with st.container(border=True):
+                    section_title("Rainfall comparison", "Average annual rainfall by state.")
+                    fig = px.bar(sf.sort_values("Average_Rainfall", ascending=False),
+                                 x="State", y="Average_Rainfall", color="Average_Rainfall",
+                                 color_continuous_scale=WARM_SCALE,
+                                 labels={"Average_Rainfall": "Average rainfall"})
+                    fig.update_layout(coloraxis_showscale=False)
+                    fig.update_xaxes(tickangle=-35)
+                    show_chart(fig, 430, key="si_rain")
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Rainfall vs yield by state",
+                                  "Bubble size is total cultivated area.")
+                    fig = px.scatter(sf, x="Average_Rainfall", y="Average_Yield",
+                                     size="Total_Area", color="State", hover_name="State",
+                                     size_max=55, color_discrete_sequence=CHART_COLORS,
+                                     labels={"Average_Rainfall": "Average rainfall",
+                                             "Average_Yield": "Average yield"})
+                    show_chart(fig, 420, key="si_bubble")
+            with right:
+                with st.container(border=True):
+                    section_title("Area share", "Total cultivated area by state.")
+                    fig = px.treemap(sf, path=["State"], values="Total_Area",
+                                     color="Average_Yield", color_continuous_scale=BLUE_SCALE)
+                    fig.update_traces(textinfo="label+percent root")
+                    show_chart(fig, 420, key="si_tree")
+
+            with st.container(border=True):
+                section_title("Yield trend by state", "Average yield per year for the selected states.")
+                trend = sr.groupby(["Crop_Year", "State"], as_index=False)["Yield"].mean()
+                fig = px.line(trend, x="Crop_Year", y="Yield", color="State",
+                              color_discrete_sequence=CHART_COLORS)
+                show_chart(fig, 400, key="si_trend")
+
+        # ---------- Crop mix ----------
+        with tab2:
+            crop_state = sr.groupby(["State", "Crop"], as_index=False)["Yield"].mean()
+            top_crops = (crop_state.groupby("Crop")["Yield"].mean()
+                         .sort_values(ascending=False).head(10).index)
+            crop_state_top = crop_state[crop_state["Crop"].isin(top_crops)]
+
+            with st.container(border=True):
+                section_title("Top 10 crops across states", "Average yield, grouped by state.")
+                fig = px.bar(crop_state_top, x="Crop", y="Yield", color="State",
+                             barmode="group", color_discrete_sequence=CHART_COLORS)
+                fig.update_xaxes(tickangle=-30)
+                show_chart(fig, 440, key="si_group")
+
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Crop vs state heatmap", "Colour shows average yield.")
+                    heat = crop_state_top.pivot(index="Crop", columns="State", values="Yield")
+                    fig = px.imshow(heat, color_continuous_scale=BLUE_SCALE, aspect="auto",
+                                    labels={"color": "Average yield"})
+                    show_chart(fig, 440, key="si_heat")
+            with right:
+                with st.container(border=True):
+                    section_title("Crop diversity", "Number of distinct crops per state.")
+                    fig = px.bar(sf.sort_values("Crop_Count"), x="Crop_Count", y="State",
+                                 orientation="h", color_discrete_sequence=[TEAL],
+                                 labels={"Crop_Count": "Unique crops"})
+                    show_chart(fig, 440, key="si_div")
+
+        # ---------- Seasons ----------
+        with tab3:
+            left, right = st.columns(2)
+            with left:
+                with st.container(border=True):
+                    section_title("Season by state", "Average yield for each season.")
+                    ss = sr.groupby(["State", "Season"], as_index=False)["Yield"].mean()
+                    fig = px.bar(ss, x="State", y="Yield", color="Season", barmode="group",
+                                 color_discrete_sequence=CHART_COLORS)
+                    fig.update_xaxes(tickangle=-30)
+                    show_chart(fig, 420, key="si_season_bar")
+            with right:
+                with st.container(border=True):
+                    section_title("Season heatmap", "Colour shows average yield.")
+                    pv = ss.pivot(index="State", columns="Season", values="Yield")
+                    fig = px.imshow(pv, text_auto=".1f", color_continuous_scale=WARM_SCALE,
+                                    aspect="auto", labels={"color": "Average yield"})
+                    show_chart(fig, 420, key="si_season_heat")
+
+            with st.container(border=True):
+                section_title("Season mix by state", "Share of records in each season.")
+                mix = sr.groupby(["State", "Season"], as_index=False).size()
+                mix = mix.rename(columns={"size": "Records"})
+                fig = px.bar(mix, x="State", y="Records", color="Season",
+                             barmode="relative", color_discrete_sequence=CHART_COLORS)
+                fig.update_layout(barnorm="percent", yaxis_title="Share of records (%)")
+                fig.update_xaxes(tickangle=-30)
+                show_chart(fig, 400, key="si_season_mix")
+
+        # ---------- Summary table ----------
+        with tab4:
+            with st.container(border=True):
+                section_title("State performance summary")
+                table = sf.copy()
+                table.columns = ["State", "Average yield", "Average rainfall",
+                                 "Average temperature", "Total area", "Unique crops", "Records"]
+                st.dataframe(table.round(2), use_container_width=True, hide_index=True)
+                st.download_button(
+                    "Download summary (CSV)",
+                    table.round(2).to_csv(index=False).encode("utf-8"),
+                    file_name="state_summary.csv",
+                    mime="text/csv",
+                )
 
 # =====================================================
-# 11. ABOUT PROJECT
+# 10. ABOUT
 # =====================================================
 
-elif page == "ℹ️ About Project":
+elif page == "About":
 
     page_header(
         "About CropWise AI",
-        "Project overview, technology architecture and machine learning methodology."
+        "Project overview, technology and machine learning approach.",
     )
 
-    st.markdown(
-        """
-        <div class="top-banner">
-            <h2>My Farm – CropWise AI</h2>
-            <p>
-                An agricultural data analytics and machine learning
-                platform designed to study crop yield patterns
-                and generate analytical yield estimates.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True
+    callout(
+        "My Farm – CropWise AI",
+        "A data analytics and machine learning platform for studying crop yield patterns "
+        "and generating analytical yield estimates.",
     )
 
-    section_title("Project Overview")
-
+    section_title("Project overview")
     st.write(
-        """
-        CropWise AI is a final-year data analytics and machine learning
-        project focused on understanding historical agricultural data.
-
-        The platform combines data analysis, interactive visualizations
-        and a trained Random Forest Regression model to support
-        data-driven exploration of crop yield patterns.
-        """
+        "CropWise AI is a final-year data analytics and machine learning project focused on "
+        "historical agricultural data. It combines exploratory analysis, interactive "
+        "visualisations and a trained Random Forest regression model."
     )
-
-    st.divider()
-
-    section_title("Project Objectives")
 
     c1, c2 = st.columns(2)
-
     with c1:
         with st.container(border=True):
-            st.markdown("### Agricultural Analysis")
-            st.write(
-                "Analyze crop yield, cultivated area, rainfall "
-                "and seasonal patterns."
-            )
-
+            st.markdown("### Agricultural analysis")
+            st.write("Analyse yield, cultivated area, rainfall, temperature and seasonal patterns.")
     with c2:
         with st.container(border=True):
-            st.markdown("### Machine Learning")
-            st.write(
-                "Estimate crop yield using the existing trained "
-                "Random Forest Regression model."
-            )
+            st.markdown("### Machine learning")
+            st.write("Estimate crop yield with the trained Random Forest regression model.")
 
-    st.divider()
-
-    section_title("Technology Stack")
-
-    technologies = [
+    st.write("")
+    section_title("Technology stack")
+    tech = [
         ("Python", "Programming and analytical processing"),
         ("Pandas", "Data cleaning and manipulation"),
         ("Scikit-learn", "Machine learning model development"),
         ("Random Forest", "Regression-based yield estimation"),
         ("Streamlit", "Interactive dashboard development"),
-        ("Plotly", "Interactive charts and visualizations"),
+        ("Plotly", "Interactive charts and visualisations"),
         ("SQL", "Data querying and analysis"),
-        ("Power BI", "Business intelligence reporting")
+        ("Power BI", "Business intelligence reporting"),
     ]
-
-    for i in range(0, len(technologies), 2):
-
-        c1, c2 = st.columns(2)
-
-        for col, item in zip(
-            [c1, c2],
-            technologies[i:i+2]
-        ):
-
+    for i in range(0, len(tech), 4):
+        cols = st.columns(4)
+        for col, (name, desc) in zip(cols, tech[i:i + 4]):
             with col:
                 with st.container(border=True):
-                    st.markdown(f"*{item[0]}*")
-                    st.caption(item[1])
+                    st.markdown(f"**{name}**")
+                    st.caption(desc)
 
-    st.divider()
+    st.write("")
+    section_title("Model inputs", "The seven features used by the model.")
+    features = ["Crop", "State", "Season", "Crop year", "Area", "Annual rainfall", "Average temperature"]
+    cols = st.columns(4)
+    for i, f in enumerate(features):
+        cols[i % 4].markdown(f"• {f}")
 
-    section_title("Machine Learning Model")
+    st.write("")
+    section_title("Dataset information")
+    d = st.columns(3)
+    d[0].markdown(kpi("Data records", f"{len(df):,}", "", "accent"), unsafe_allow_html=True)
+    d[1].markdown(kpi("Unique crops", f"{df['Crop'].nunique():,}", ""), unsafe_allow_html=True)
+    d[2].markdown(kpi("States", f"{df['State'].nunique():,}", "", "gold"), unsafe_allow_html=True)
 
-    st.write(
-        """
-        The project uses a Random Forest Regression model.
-
-        The seven model input features are:
-        """
-    )
-
-    features = [
-        "Crop",
-        "State",
-        "Season",
-        "Crop Year",
-        "Area",
-        "Annual Rainfall",
-        "Average Temperature"
-    ]
-
-    feature_cols = st.columns(4)
-
-    for i, feature in enumerate(features):
-        feature_cols[i % 4].markdown(f"• {feature}")
-
-    st.divider()
-
-    section_title("Dataset Information")
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric("DATA RECORDS", f"{len(df):,}")
-    c2.metric("UNIQUE CROPS", f"{df['Crop'].nunique():,}")
-    c3.metric("STATES", f"{df['State'].nunique():,}")
-
+    st.write("")
     st.warning(
-        "Predictions are analytical estimates based on historical data. "
-        "They are not guaranteed agricultural outcomes, profitability "
-        "recommendations or a replacement for expert local guidance."
+        "Predictions are analytical estimates based on historical data. They are not "
+        "guaranteed outcomes, profitability advice or a replacement for local expert guidance."
     )
-
-    st.success(
-        "CropWise AI | Agricultural Data Analytics & Decision Support"
-    )
-
-
-# =====================================================
-# 12. COMMON FOOTER
-# =====================================================
 
 footer()
